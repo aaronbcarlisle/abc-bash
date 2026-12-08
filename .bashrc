@@ -118,9 +118,7 @@ alias sbrc='source ~/.bashrc && printf "%sSourced ~/.bashrc...%s\n" "$Cyan" "$Co
 alias sbashrc='sbrc'
 
 # - claude
-# default to Opus 5.5; /model still switches it. Effort lives in abc-claude's
-# settings.json (modelSettings), so /effort keeps working
-export ANTHROPIC_MODEL="${ANTHROPIC_MODEL:-claude-opus-5-5}"
+# model and effort live in abc-claude's settings.json
 alias cld='claude'
 alias cldanger='claude --dangerously-skip-permissions' # --channels plugin:telegram@claude-plugins-official'
 alias cldume='claude --dangerously-skip-permissions --resume'
@@ -202,6 +200,12 @@ mvpop() {
 	if [[ -d ${!#} ]]; then
 		cd -- "${!#}"
 	fi
+}
+
+# review a branch before merging: its commits and a diffstat against the
+# remote default branch (run `git remote set-head origin -a` if origin/HEAD is unset)
+cr() {
+	git log --oneline origin/HEAD..HEAD && git diff --stat origin/HEAD...HEAD
 }
 
 # create a directory (with parents) and cd into it
