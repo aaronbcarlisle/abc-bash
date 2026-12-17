@@ -14,7 +14,9 @@ local is_windows = wezterm.target_triple:find 'windows' ~= nil
 if is_windows then
 	for _, root in ipairs { os.getenv 'ProgramFiles', (os.getenv 'LOCALAPPDATA') .. '\\Programs' } do
 		local bash = root .. '\\Git\\bin\\bash.exe'
-		if #wezterm.glob(bash) > 0 then
+		local file = io.open(bash)
+		if file then
+			file:close()
 			config.default_prog = { bash, '-l', '-i' }
 			break
 		end
