@@ -8,9 +8,17 @@ local is_windows = wezterm.target_triple:find 'windows' ~= nil
 
 -- -- Shell --
 
--- git bash as a login shell so it sources ~/.bash_profile / ~/.bashrc
+-- git bash as a login shell so it sources ~/.bash_profile / ~/.bashrc. git
+-- installs for all users or per user (winget --scope user); with neither,
+-- wezterm falls back to its default shell
 if is_windows then
-	config.default_prog = { 'C:\\Program Files\\Git\\bin\\bash.exe', '-l', '-i' }
+	for _, root in ipairs { os.getenv 'ProgramFiles', (os.getenv 'LOCALAPPDATA') .. '\\Programs' } do
+		local bash = root .. '\\Git\\bin\\bash.exe'
+		if #wezterm.glob(bash) > 0 then
+			config.default_prog = { bash, '-l', '-i' }
+			break
+		end
+	end
 end
 
 -- -- Rendering --
