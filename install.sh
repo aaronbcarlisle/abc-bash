@@ -58,6 +58,10 @@ fi
 [ -n "${HOME:-}" ] && [ -d "$HOME" ] || die "\$HOME is not set to a directory."
 info "Installing from $SRC into $HOME."
 
+# hash_of FILE - compare files by hash with git, not cmp, which a minimal Fedora lacks;
+# --stdin hashes the raw bytes, with no line-ending conversion.
+hash_of() { git hash-object --stdin < "$1"; }
+
 # install_file SRC_NAME DEST_NAME - copy $SRC/SRC_NAME to $HOME/DEST_NAME.
 install_file() {
     from="$SRC/$1"
@@ -70,17 +74,16 @@ install_file() {
     fi
     replace=$FORCE
     if [ -f "$to" ]; then
-        # git, not cmp, which a minimal Fedora lacks. --stdin hashes the raw bytes, and the
-        # assignments let set -e stop on a git failure instead of matching two empty hashes.
-        have=$(git hash-object --stdin < "$to")
-        want=$(git hash-object --stdin < "$from")
+        # the assignments let set -e stop on a git failure instead of matching two empty hashes
+        have=$(hash_of "$to")
+        want=$(hash_of "$from")
         if [ "$have" = "$want" ]; then
             info "~/$2 is up to date."
             return 0
         fi
         # an untouched distro default holds nothing of the user's
         if [ -f "$SKEL/$2" ]; then
-            stock=$(git hash-object --stdin < "$SKEL/$2")
+            stock=$(hash_of "$SKEL/$2")
             if [ "$have" = "$stock" ]; then
                 replace=1
             fi

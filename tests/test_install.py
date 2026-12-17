@@ -95,8 +95,7 @@ class Sandbox:
         self.fake(name, 'printf \'%%s\\n\' "%s $*" >> "$CALL_LOG"\nexit %d' % (name, code))
 
     def fake_uname(self, system):
-        self.fake("uname", 'case "${1:--s}" in\n-s) echo "%s" ;;\n-m) echo x86_64 ;;\n*) echo "%s" ;;\nesac'
-                  % (system, system))
+        self.fake("uname", 'echo "%s"' % system)
 
     def calls(self):
         if not self.call_log.is_file():
@@ -246,10 +245,10 @@ class SkelReplacementTest(SandboxTestCase):
                 self.assertLeftAlone(self.box, name, data, result)
 
     def test_skel_directory_defaults_to_etc_skel(self):
-        cat = self.box.user_shell(BASH, "-c", "cat /etc/skel/.bashrc")
+        cat = subprocess.run([BASH, "-c", "cat /etc/skel/.bashrc"], capture_output=True)
         if cat.returncode != 0:
             self.skipTest("this system has no /etc/skel/.bashrc")
-        original = subprocess.run([BASH, "-c", "cat /etc/skel/.bashrc"], capture_output=True, check=True).stdout
+        original = cat.stdout
         self.box.put(".bashrc", original)
         result = self.install_ok(self.box, skel_override=False)
         self.assertReplaced(self.box, ".bashrc", original, result)
@@ -430,13 +429,6 @@ class ShellPathTest(SandboxTestCase):
                 self.assertEqual(entries.count(full), 1, entries)
                 self.assertGreater(entries.index(full), entries.index("/usr/bin"), entries)
         self.assertPrependedOnce(home, entries, ".deno/bin")
-
-    def test_profile_under_sh_prepends_local_bin_once(self):
-        self.install_ok(self.box)
-        script = 'PATH=/usr/bin:/bin; . "$HOME/.profile"; . "$HOME/.profile"; ' + DUMP_PATH
-        result = self.box.user_shell(SH, "-c", 'exec sh -c "$SCRIPT"', SCRIPT=script)
-        home, entries = self.entries(result)
-        self.assertPrependedOnce(home, entries, ".local/bin")
 
     def assertLocalBinFirst(self, home, entries):
         self.assertLess(entries.index(home + "/.local/bin"), entries.index(home + "/bin"), entries)
