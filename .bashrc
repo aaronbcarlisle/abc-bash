@@ -33,7 +33,14 @@ export PATH
 # ---------------------------------------------------------------------------
 # everything below is for interactive shells only
 # ---------------------------------------------------------------------------
-[[ $- != *i* ]] && return
+if [[ $- != *i* ]]; then
+	# Fedora's .bashrc loaded these here too, e.g. PATH entries for `ssh host cmd`
+	for __file in ~/.bashrc.d/*; do
+		[ -f "$__file" ] && . "$__file"
+	done
+	unset __file
+	return
+fi
 
 # readline settings (completion, arrow-key history search) live in ~/.inputrc,
 # installed from this repo's inputrc. the bell is also turned off here because

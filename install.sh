@@ -59,8 +59,9 @@ fi
 info "Installing from $SRC into $HOME."
 
 # hash_of FILE - compare files by hash with git, not cmp, which a minimal Fedora lacks;
-# --stdin hashes the raw bytes, with no line-ending conversion.
-hash_of() { git hash-object --stdin < "$1"; }
+# --stdin hashes the raw bytes, with no line-ending conversion. -C / because git fails in a
+# directory whose .git is broken, such as a Windows worktree seen from WSL.
+hash_of() { git -C / hash-object --stdin < "$1"; }
 
 # install_file SRC_NAME DEST_NAME - copy $SRC/SRC_NAME to $HOME/DEST_NAME.
 install_file() {

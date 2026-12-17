@@ -12,7 +12,7 @@ Windows, plus an optional WezTerm config.
 | -------------- | ---------------- | ---------------------------------------------------------------------------- |
 | `.bashrc`      | `~/.bashrc`      | History, a git-aware prompt, aliases and small helpers (see below). Loads tab completion, `~/.bash_aliases` and the files in `~/.bashrc.d/`. Adds `~/.local/bin`, `~/bin`, `~/.dotnet/tools` and `~/.deno/bin` to `PATH` |
 | `.bash_profile`| `~/.bash_profile`| Login shells: sources `~/.profile`, then `~/.bashrc`                         |
-| `.profile`     | `~/.profile`     | Adds `~/.local/bin`, `~/bin` and `~/usr/bin` to `PATH`, and `~/usr/lib` to the library search paths |
+| `.profile`     | `~/.profile`     | Adds the same directories as `.bashrc`, plus `~/usr/bin`, to `PATH`, and `~/usr/lib` to the library search paths. If you keep your own `~/.bash_profile`, it loads `~/.bashrc` too |
 | `inputrc`      | `~/.inputrc`     | Readline: no bell, case-insensitive completion, arrow-key history search     |
 | `.wezterm.lua` | `~/.wezterm.lua` | Optional WezTerm config (Windows and Linux); opens Git Bash on Windows       |
 

@@ -431,7 +431,8 @@ class ShellPathTest(SandboxTestCase):
         self.assertPrependedOnce(home, entries, ".deno/bin")
 
     def assertLocalBinFirst(self, home, entries):
-        self.assertLess(entries.index(home + "/.local/bin"), entries.index(home + "/bin"), entries)
+        for directory in ("bin", ".dotnet/tools", ".deno/bin"):
+            self.assertLess(entries.index(home + "/.local/bin"), entries.index(home + "/" + directory), entries)
 
     def test_home_bin_is_added_once_behind_local_bin(self):
         self.install_ok(self.box)
@@ -494,6 +495,21 @@ class UserFilesTest(SandboxTestCase):
         self.assertIn("order= aliases one two local", lines, result.output)
         self.assertNotIn("subdirectory", result.output)
 
+    def test_non_interactive_shell_loads_bashrc_d_once(self):
+        self.rc_dir.mkdir()
+        (self.rc_dir / "one").write_bytes(b"echo one-loaded\n")
+        result = self.box.user_shell(BASH, "-lc", "true")
+        self.assertEqual(result.returncode, 0, result.output)
+        self.assertEqual(result.stdout.splitlines().count("one-loaded"), 1, result.output)
+
+    def test_login_shell_loads_bashrc_once_with_either_bash_profile(self):
+        self.box.put(".bashrc", b"echo bashrc-loaded\n")
+        for owner, data in (("repo", self.box.repo(".bash_profile")), ("user", b". ~/.profile\n")):
+            with self.subTest(bash_profile=owner):
+                self.box.put(".bash_profile", data)
+                result = self.box.user_shell(BASH, "-lc", "true")
+                self.assertEqual(result.stdout.splitlines().count("bashrc-loaded"), 1, result.output)
+
     def test_missing_or_empty_bashrc_d_is_not_an_error(self):
         for state in ("missing", "empty"):
             with self.subTest(bashrc_d=state):
@@ -529,6 +545,14 @@ class ExistingBehaviourTest(SandboxTestCase):
         self.box.put(".bashrc", b"# mine\n")
         result = self.install_ok(self.box, "--force")
         self.assertReplaced(self.box, ".bashrc", b"# mine\n", result)
+
+    def test_rerun_from_a_directory_with_a_broken_git_link(self):
+        self.install_ok(self.box)
+        (self.box.home / ".git").write_bytes(b"gitdir: /nowhere/worktrees/x\n")
+        script = str(REPO_ROOT / "install.sh").replace("\\", "/")
+        result = self.box.user_shell(BASH, "-lc", 'cd "$HOME" && sh "$0"', script)
+        self.assertEqual(result.returncode, 0, result.output)
+        self.assertIn("Everything was already up to date", result.output)
 
     def test_rerun_changes_nothing(self):
         self.install_ok(self.box)

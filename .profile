@@ -2,8 +2,9 @@
 # variable doesn't leave an empty entry (which means "current directory").
 
 # The distro file this one replaces added ~/bin and ~/.local/bin, so keep doing
-# that. Each is prepended, so ~/.local/bin ends up in front.
-for __dir in "$HOME/bin" "$HOME/.local/bin"; do
+# that. The list matches ~/.bashrc's: each is prepended, so any it had to add
+# later would end up ahead of these.
+for __dir in "$HOME/.deno/bin" "$HOME/.dotnet/tools" "$HOME/bin" "$HOME/.local/bin"; do
     case ":$PATH:" in
         *":$__dir:"*) ;;
         *) PATH=$__dir${PATH:+:$PATH} ;;
@@ -27,3 +28,9 @@ export LD_LIBRARY_PATH
 # Add custom compiled libraries to library run path.
 LD_RUN_PATH=${LD_RUN_PATH:+$LD_RUN_PATH:}$HOME/usr/lib
 export LD_RUN_PATH
+
+# The distro file also loaded ~/.bashrc, which a ~/.bash_profile of your own may
+# count on. The repo's ~/.bash_profile loads it itself and sets __bash_profile.
+if [ -n "${BASH_VERSION-}" ] && [ -z "${__bash_profile-}" ] && [ -f ~/.bashrc ]; then
+    . ~/.bashrc
+fi
