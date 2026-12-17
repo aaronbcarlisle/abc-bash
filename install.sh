@@ -109,6 +109,7 @@ offer() {
     name=$1
     shift
     printf 'Install %s? (y/n) [y] ' "$name"
+    reply=''             # bash leaves it unset when stdin is closed, which set -u rejects
     read -r reply || :   # end of input leaves the reply empty, or holding an unterminated line
     case "$reply" in
         ''|[Yy]*) "$@" < /dev/null || warn "Installing $name failed. To install it yourself: $*" ;;

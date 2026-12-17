@@ -151,7 +151,7 @@ class Sandbox:
                 dirs.append(shadow)
         return os.pathsep.join(dirs)
 
-    def install(self, *args, stdin=b"", skel_override=True):
+    def install(self, *args, stdin=b"", skel_override=True, redirect=""):
         env = self.env(self.path_without("wezterm", "winget"))
         if not skel_override:
             del env["ABC_BASH_SKEL"]
@@ -164,7 +164,7 @@ class Sandbox:
         if probe.returncode != 0 or probe.stdout.strip():
             raise AssertionError("a real winget or wezterm is reachable: " + probe.output)
         script = str(REPO_ROOT / "install.sh").replace("\\", "/")
-        return self.run([SH, "-c", prepend + 'exec sh "$0" "$@"', script, *args], env, stdin)
+        return self.run([SH, "-c", prepend + 'exec sh "$0" "$@" ' + redirect, script, *args], env, stdin)
 
     def user_shell(self, *argv, **extra):
         """Run a shell the way a new terminal would, from a PATH that holds only system directories."""
@@ -330,6 +330,12 @@ class WezTermInstallTest(SandboxTestCase):
                 box = self.windows_box()
                 result = self.install_ok(box, "--wezterm", stdin=reply)
                 self.assertOfferAccepted(box, result)
+
+    def test_closed_stdin_means_yes(self):
+        # A failed read leaves the variable unset under bash, unlike end of input.
+        box = self.windows_box()
+        result = self.install_ok(box, "--wezterm", redirect="<&-")
+        self.assertOfferAccepted(box, result)
 
     def assertOfferDeclined(self, reply):
         box = self.windows_box()
