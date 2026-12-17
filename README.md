@@ -44,9 +44,18 @@ On Windows, [Git for Windows](https://gitforwindows.org) brings bash, git and vi
 
 # Install
 
+Run these in a Unix shell: Linux, WSL, or Git Bash on Windows, including Git
+Bash inside WezTerm.
+
 ```bash
 git clone https://github.com/aaronbcarlisle/abc-bash.git ~/abc-bash
 sh ~/abc-bash/install.sh
+```
+
+To install the WezTerm config as well:
+
+```bash
+sh ~/abc-bash/install.sh --wezterm
 ```
 
 The installer copies the files above into your home directory. It's safe to
