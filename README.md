@@ -10,9 +10,9 @@ Windows, plus an optional WezTerm config.
 
 | Repo file      | Installed as     | What it does                                                                 |
 | -------------- | ---------------- | ---------------------------------------------------------------------------- |
-| `.bashrc`      | `~/.bashrc`      | History, a git-aware prompt, aliases and small helpers (see below)           |
+| `.bashrc`      | `~/.bashrc`      | History, a git-aware prompt, aliases and small helpers (see below). Adds `~/.local/bin`, `~/.dotnet/tools` and `~/.deno/bin` to `PATH` |
 | `.bash_profile`| `~/.bash_profile`| Login shells: sources `~/.profile`, then `~/.bashrc`                         |
-| `.profile`     | `~/.profile`     | Adds `~/usr/bin` and `~/usr/lib` to `PATH` and the library search paths      |
+| `.profile`     | `~/.profile`     | Adds `~/.local/bin` to `PATH`, and `~/usr/bin` and `~/usr/lib` to `PATH` and the library search paths |
 | `inputrc`      | `~/.inputrc`     | Readline: no bell, case-insensitive completion, arrow-key history search     |
 | `.wezterm.lua` | `~/.wezterm.lua` | Optional WezTerm config (Windows and Linux); opens Git Bash on Windows       |
 
@@ -35,8 +35,8 @@ Bash and git, which draws the branch in the prompt. The rest is optional:
 - **vim**, the default `EDITOR` ([abc-vim](https://github.com/aaronbcarlisle/abc-vim) sets it up).
 - **[Claude Code](https://code.claude.com/docs/en/setup)** for the `cld` aliases
   ([abc-claude](https://github.com/aaronbcarlisle/abc-claude) holds its settings).
-- **[WezTerm](https://wezterm.org/installation.html)** for `.wezterm.lua`. The installer copies the
-  config, not the terminal. On Windows: `winget install --id wez.wezterm -e`.
+- **[WezTerm](https://wezterm.org/installation.html)** for `.wezterm.lua`. If it's missing,
+  `--wezterm` offers to install it with winget on Windows, and prints the download page elsewhere.
 
 On Windows, [Git for Windows](https://gitforwindows.org) brings bash, git and vim.
 
@@ -46,6 +46,20 @@ On Windows, [Git for Windows](https://gitforwindows.org) brings bash, git and vi
 
 Run these in a Unix shell: Linux, WSL, or Git Bash on Windows, including Git
 Bash inside WezTerm.
+
+On Linux or WSL, first install what a bare system lacks. Debian or Ubuntu:
+
+```bash
+sudo apt update && sudo apt install -y git curl
+```
+
+Fedora:
+
+```bash
+sudo dnf install -y git
+```
+
+Then clone and install:
 
 ```bash
 git clone https://github.com/aaronbcarlisle/abc-bash.git ~/abc-bash
@@ -63,8 +77,10 @@ re-run:
 
 - A file that doesn't exist yet is installed.
 - A file that already matches the repo is skipped.
-- A file that differs from the repo is **left alone**, and the installer tells
-  you which ones it skipped.
+- A file that is still your distro's default (identical to the one in
+  `/etc/skel`) is backed up and replaced.
+- Any other file that differs from the repo is **left alone**, and the installer
+  tells you which ones it skipped.
 
 Open a new terminal (or `source ~/.bashrc`) afterwards.
 
@@ -73,7 +89,7 @@ Open a new terminal (or `source ~/.bashrc`) afterwards.
 | Option      | Effect                                                                                                     |
 | ----------- | ---------------------------------------------------------------------------------------------------------- |
 | `--force`, `-f` | Replace files that differ from the repo. Each one is first moved to `<file>.bak.<yyyyMMddHHmmss>`, so nothing is lost. |
-| `--wezterm` | Also install `.wezterm.lua`.                                                                               |
+| `--wezterm` | Also install `.wezterm.lua`, and offer to install WezTerm if it's missing.                                 |
 | `--help`, `-h`  | Show usage.                                                                                                |
 
 For example, to take over an existing setup and keep backups of the old files:
@@ -104,7 +120,7 @@ are out of date. Add `--wezterm` if you installed the WezTerm config: without it
   Git installed for all users or just for you.
 - **Machine-specific changes:** put them in `~/.bashrc.local`, which `.bashrc`
   sources last and the installer never touches. Create it yourself when you need it. The installer also won't
-  overwrite a file that differs unless you pass `--force`.
+  overwrite a file you've edited unless you pass `--force`.
 
 ---
 

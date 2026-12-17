@@ -8,16 +8,18 @@
 #
 # Copies the dotfiles from this checkout into $HOME:
 #   .bashrc .bash_profile .profile, and inputrc as .inputrc
-#   (.wezterm.lua too with --wezterm)
+#   (.wezterm.lua too with --wezterm, which also offers to install WezTerm)
 #
 # Idempotent and safe to re-run. A file already identical to the repo copy is
-# skipped. A file that differs is left alone unless you pass --force, which
-# moves it to <file>.bak.<yyyyMMddHHmmss> before copying the repo version in.
+# skipped. A file that differs is left alone unless you pass --force or it is
+# an unedited distro default from /etc/skel. A replaced file is first moved to
+# <file>.bak.<yyyyMMddHHmmss>.
 # ============================================================================
 
 set -eu
 
 STAMP=$(date +%Y%m%d%H%M%S)
+SKEL=${ABC_BASH_SKEL:-/etc/skel}   # overridable for the tests
 FORCE=0
 WEZTERM=0
 INSTALLED=0
@@ -36,7 +38,7 @@ die()  { err "$1"; exit 1; }
 usage() {
     printf 'Usage: sh install.sh [--force] [--wezterm] [--help]\n'
     printf '  --force    (-f) replace files that differ, backing each up to <file>.bak.<stamp> first\n'
-    printf '  --wezterm  also install .wezterm.lua\n'
+    printf '  --wezterm  also install .wezterm.lua, and offer WezTerm if it is missing\n'
     printf '  --help     (-h) show this help\n'
 }
 for arg in "$@"; do
@@ -66,11 +68,25 @@ install_file() {
         INSTALLED=$((INSTALLED + 1))
         return 0
     fi
-    if [ -f "$to" ] && cmp -s "$from" "$to"; then
-        info "~/$2 is up to date."
-        return 0
+    replace=$FORCE
+    if [ -f "$to" ]; then
+        # git, not cmp, which a minimal Fedora lacks. --stdin hashes the raw bytes, and the
+        # assignments let set -e stop on a git failure instead of matching two empty hashes.
+        have=$(git hash-object --stdin < "$to")
+        want=$(git hash-object --stdin < "$from")
+        if [ "$have" = "$want" ]; then
+            info "~/$2 is up to date."
+            return 0
+        fi
+        # an untouched distro default holds nothing of the user's
+        if [ -f "$SKEL/$2" ]; then
+            stock=$(git hash-object --stdin < "$SKEL/$2")
+            if [ "$have" = "$stock" ]; then
+                replace=1
+            fi
+        fi
     fi
-    if [ "$FORCE" != 1 ]; then
+    if [ "$replace" != 1 ]; then
         warn "~/$2 differs from the repo - leaving it alone (re-run with --force to back it up and replace it)."
         SKIPPED=$((SKIPPED + 1))
         return 0
@@ -88,12 +104,31 @@ install_file() {
     INSTALLED=$((INSTALLED + 1))
 }
 
+# offer NAME COMMAND... - ask, then run COMMAND to install NAME; yes is the default.
+offer() {
+    name=$1
+    shift
+    printf 'Install %s? (y/n) [y] ' "$name"
+    read -r reply || :   # end of input leaves the reply empty, or holding an unterminated line
+    case "$reply" in
+        ''|[Yy]*) "$@" < /dev/null || warn "Installing $name failed. To install it yourself: $*" ;;
+    esac
+}
+
 install_file .bashrc .bashrc
 install_file .bash_profile .bash_profile
 install_file .profile .profile
 install_file inputrc .inputrc
 if [ "$WEZTERM" = 1 ]; then
     install_file .wezterm.lua .wezterm.lua
+    if ! command -v wezterm >/dev/null 2>&1; then
+        case "$(uname -s)" in
+            MINGW*|MSYS*|CYGWIN*)
+                offer WezTerm winget install --id wez.wezterm -e \
+                    --accept-package-agreements --accept-source-agreements ;;
+            *) info "WezTerm is not installed. See https://wezterm.org/installation.html" ;;
+        esac
+    fi
 fi
 
 # --- summary ----------------------------------------------------------------

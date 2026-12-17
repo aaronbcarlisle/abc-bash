@@ -18,6 +18,17 @@ else
 	export VISUAL=vim
 fi
 
+# Claude Code, dotnet tools and deno install into these; the exact-entry match
+# stops nested shells from stacking copies
+for __dir in "$HOME/.deno/bin" "$HOME/.dotnet/tools" "$HOME/.local/bin"; do
+	case ":$PATH:" in
+		*":$__dir:"*) ;;
+		*) PATH=$__dir${PATH:+:$PATH} ;;
+	esac
+done
+unset __dir
+export PATH
+
 # ---------------------------------------------------------------------------
 # everything below is for interactive shells only
 # ---------------------------------------------------------------------------

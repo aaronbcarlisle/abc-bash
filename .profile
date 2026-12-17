@@ -1,6 +1,12 @@
 # ${VAR:+$VAR:} adds the separator only when VAR is already set, so an unset
 # variable doesn't leave an empty entry (which means "current directory").
 
+# The distro file this one replaces added ~/.local/bin, so keep doing that.
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) PATH=$HOME/.local/bin${PATH:+:$PATH} ;;
+esac
+
 # Add some more custom software to PATH.
 PATH=${PATH:+$PATH:}$HOME/usr/bin
 export PATH
