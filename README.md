@@ -10,11 +10,35 @@ Windows, plus an optional WezTerm config.
 
 | Repo file      | Installed as     | What it does                                                                 |
 | -------------- | ---------------- | ---------------------------------------------------------------------------- |
-| `.bashrc`      | `~/.bashrc`      | History, a git-aware prompt, aliases and small `cd` helpers                  |
+| `.bashrc`      | `~/.bashrc`      | History, a git-aware prompt, aliases and small helpers (see below)           |
 | `.bash_profile`| `~/.bash_profile`| Login shells: sources `~/.profile`, then `~/.bashrc`                         |
 | `.profile`     | `~/.profile`     | Adds `~/usr/bin` and `~/usr/lib` to `PATH` and the library search paths      |
 | `inputrc`      | `~/.inputrc`     | Readline: no bell, case-insensitive completion, arrow-key history search     |
 | `.wezterm.lua` | `~/.wezterm.lua` | Optional WezTerm config (Windows and Linux); opens Git Bash on Windows       |
+
+The `.bashrc` commands worth knowing:
+
+| Command                       | Effect                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| `cr`                          | Review a branch before merging: its commits and a diffstat against the remote default branch |
+| `cdup [N]`                    | Go up N directories (default 1) and list the result                    |
+| `mkcd`, `cpop`, `mvpop`       | Make a directory, copy, or move, then `cd` into the destination        |
+| `sbrc`, `ebrc`                | Reload or edit `~/.bashrc`                                             |
+| `cld`, `cldume`, `cldanger`   | Claude Code. `cldume` (resume) and `cldanger` skip its permission prompts |
+
+---
+
+# Requirements
+
+Bash and git, which draws the branch in the prompt. The rest is optional:
+
+- **vim**, the default `EDITOR` ([abc-vim](https://github.com/aaronbcarlisle/abc-vim) sets it up).
+- **[Claude Code](https://code.claude.com/docs/en/setup)** for the `cld` aliases
+  ([abc-claude](https://github.com/aaronbcarlisle/abc-claude) holds its settings).
+- **[WezTerm](https://wezterm.org/installation.html)** for `.wezterm.lua`. The installer copies the
+  config, not the terminal. On Windows: `winget install --id wez.wezterm -e`.
+
+On Windows, [Git for Windows](https://gitforwindows.org) brings bash, git and vim.
 
 ---
 
@@ -39,9 +63,9 @@ Open a new terminal (or `source ~/.bashrc`) afterwards.
 
 | Option      | Effect                                                                                                     |
 | ----------- | ---------------------------------------------------------------------------------------------------------- |
-| `--force`   | Replace files that differ from the repo. Each one is first moved to `<file>.bak.<yyyyMMddHHmmss>`, so nothing is lost. |
+| `--force`, `-f` | Replace files that differ from the repo. Each one is first moved to `<file>.bak.<yyyyMMddHHmmss>`, so nothing is lost. |
 | `--wezterm` | Also install `.wezterm.lua`.                                                                               |
-| `--help`    | Show usage.                                                                                                |
+| `--help`, `-h`  | Show usage.                                                                                                |
 
 For example, to take over an existing setup and keep backups of the old files:
 
@@ -61,14 +85,16 @@ sh ~/abc-bash/install.sh --force
 
 `--force` is needed here because the installed files are copies: once the repo
 changes, they differ from it. Without it, the installer only reports which files
-are out of date.
+are out of date. Add `--wezterm` if you installed the WezTerm config: without it,
+`~/.wezterm.lua` isn't updated.
 
 ## Notes
 
 - **Windows:** run the installer from Git Bash. The WezTerm config starts Git
-  Bash as a login shell, so `~/.bash_profile` and `~/.bashrc` both load.
+  Bash as a login shell, so `~/.bash_profile` and `~/.bashrc` both load. It finds
+  Git installed for all users or just for you.
 - **Machine-specific changes:** put them in `~/.bashrc.local`, which `.bashrc`
-  sources last and the installer never touches. The installer also won't
+  sources last and the installer never touches. Create it yourself when you need it. The installer also won't
   overwrite a file that differs unless you pass `--force`.
 
 ---

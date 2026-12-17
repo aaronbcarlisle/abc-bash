@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
 # ============================================================================
-# ABC Bash - installer for Linux, macOS, WSL and Git Bash on Windows
+# ABC Bash - installer for Linux, WSL and Git Bash on Windows
 #
 # Usage (from a clone):
 #   git clone https://github.com/aaronbcarlisle/abc-bash.git ~/abc-bash
-#   sh ~/abc-bash/install.sh [--force] [--wezterm]
+#   sh ~/abc-bash/install.sh [--force] [--wezterm] [--help]
 #
 # Copies the dotfiles from this checkout into $HOME:
 #   .bashrc .bash_profile .profile, and inputrc as .inputrc
@@ -34,9 +34,10 @@ die()  { err "$1"; exit 1; }
 
 # --- arguments --------------------------------------------------------------
 usage() {
-    printf 'Usage: sh install.sh [--force] [--wezterm]\n'
-    printf '  --force    replace files that differ, backing each up to <file>.bak.<stamp> first\n'
+    printf 'Usage: sh install.sh [--force] [--wezterm] [--help]\n'
+    printf '  --force    (-f) replace files that differ, backing each up to <file>.bak.<stamp> first\n'
     printf '  --wezterm  also install .wezterm.lua\n'
+    printf '  --help     (-h) show this help\n'
 }
 for arg in "$@"; do
     case "$arg" in
