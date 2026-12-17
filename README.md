@@ -10,9 +10,9 @@ Windows, plus an optional WezTerm config.
 
 | Repo file      | Installed as     | What it does                                                                 |
 | -------------- | ---------------- | ---------------------------------------------------------------------------- |
-| `.bashrc`      | `~/.bashrc`      | History, a git-aware prompt, aliases and small helpers (see below). Adds `~/.local/bin`, `~/.dotnet/tools` and `~/.deno/bin` to `PATH` |
+| `.bashrc`      | `~/.bashrc`      | History, a git-aware prompt, aliases and small helpers (see below). Loads tab completion, `~/.bash_aliases` and the files in `~/.bashrc.d/`. Adds `~/.local/bin`, `~/bin`, `~/.dotnet/tools` and `~/.deno/bin` to `PATH` |
 | `.bash_profile`| `~/.bash_profile`| Login shells: sources `~/.profile`, then `~/.bashrc`                         |
-| `.profile`     | `~/.profile`     | Adds `~/.local/bin` to `PATH`, and `~/usr/bin` and `~/usr/lib` to `PATH` and the library search paths |
+| `.profile`     | `~/.profile`     | Adds `~/.local/bin`, `~/bin` and `~/usr/bin` to `PATH`, and `~/usr/lib` to the library search paths |
 | `inputrc`      | `~/.inputrc`     | Readline: no bell, case-insensitive completion, arrow-key history search     |
 | `.wezterm.lua` | `~/.wezterm.lua` | Optional WezTerm config (Windows and Linux); opens Git Bash on Windows       |
 

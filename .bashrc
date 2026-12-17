@@ -18,9 +18,10 @@ else
 	export VISUAL=vim
 fi
 
-# Claude Code, dotnet tools and deno install into these; the exact-entry match
-# stops nested shells from stacking copies
-for __dir in "$HOME/.deno/bin" "$HOME/.dotnet/tools" "$HOME/.local/bin"; do
+# your own scripts go in ~/bin; Claude Code, dotnet tools and deno install into
+# the others. each is prepended, so the last listed ends up in front. the
+# exact-entry match stops nested shells from stacking copies
+for __dir in "$HOME/.deno/bin" "$HOME/.dotnet/tools" "$HOME/bin" "$HOME/.local/bin"; do
 	case ":$PATH:" in
 		*":$__dir:"*) ;;
 		*) PATH=$__dir${PATH:+:$PATH} ;;
@@ -43,6 +44,13 @@ bind 'set bell-style none' 2>/dev/null
 
 # free up Ctrl-S for forward history search (disables XON/XOFF flow control)
 stty -ixon 2>/dev/null
+
+# Ubuntu leaves tab completion to ~/.bashrc in non-login shells; Fedora and
+# login shells have already loaded it by now
+if [[ -z ${BASH_COMPLETION_VERSINFO-} ]] && ! shopt -oq posix &&
+	[ -f /usr/share/bash-completion/bash_completion ]; then
+	. /usr/share/bash-completion/bash_completion
+fi
 
 # ---------------------------------------------------------------------------
 # history
@@ -224,6 +232,15 @@ mkdirpop() {
 	mkdir -p -- "$1" && cd -- "$1"
 }
 alias mkcd='mkdirpop'
+
+# ---------------------------------------------------------------------------
+# your own aliases and snippets, as the distro's .bashrc loaded them; after
+# everything above so that yours win
+# ---------------------------------------------------------------------------
+for __file in ~/.bash_aliases ~/.bashrc.d/*; do
+	[ -f "$__file" ] && . "$__file"
+done
+unset __file
 
 # ---------------------------------------------------------------------------
 # machine-specific settings (work paths, extra PATH entries) go in

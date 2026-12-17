@@ -24,7 +24,9 @@ DOTFILES = {
     ".inputrc": "inputrc",
     ".wezterm.lua": ".wezterm.lua",
 }
-PATH_DIRS = (".local/bin", ".dotnet/tools", ".deno/bin")
+# Git for Windows puts ~/bin on PATH itself, twice in login shells, so only Linux can count it there.
+HOME_BIN = () if IS_WINDOWS else ("bin",)
+PATH_DIRS = (".local/bin", ".dotnet/tools", ".deno/bin", *HOME_BIN)
 PROMPT = "Install WezTerm? (y/n) [y]"
 DOWNLOAD_URL = "https://wezterm.org/installation.html"
 WINDOWS_UNAMES = ("MINGW64_NT-10.0-26100", "MSYS_NT-10.0-26100", "CYGWIN_NT-10.0-26100")
@@ -436,18 +438,85 @@ class ShellPathTest(SandboxTestCase):
         home, entries = self.entries(result)
         self.assertPrependedOnce(home, entries, ".local/bin")
 
+    def assertLocalBinFirst(self, home, entries):
+        self.assertLess(entries.index(home + "/.local/bin"), entries.index(home + "/bin"), entries)
+
+    def test_home_bin_is_added_once_behind_local_bin(self):
+        self.install_ok(self.box)
+        clean = "PATH=/usr/bin:/bin; export PATH; "
+        under_sh = clean + '. "$HOME/.profile"; . "$HOME/.profile"; ' + DUMP_PATH
+        shells = {
+            "login files": (BASH, "-c", clean + '. "$HOME/.bash_profile"; ' + DUMP_PATH),
+            "non-login": (BASH, "-c", clean + 'exec bash -ic "$DUMP"'),
+            ".profile under sh": (SH, "-c", 'exec sh -c "$SCRIPT"'),
+        }
+        for shell, argv in shells.items():
+            with self.subTest(shell=shell):
+                home, entries = self.entries(self.box.user_shell(*argv, DUMP=DUMP_PATH, SCRIPT=under_sh))
+                for directory in (".local/bin", "bin"):
+                    self.assertPrependedOnce(home, entries, directory)
+                self.assertLocalBinFirst(home, entries)
+
+    def test_login_shell_has_local_bin_ahead_of_home_bin(self):
+        self.install_ok(self.box)
+        self.assertLocalBinFirst(*self.entries(self.box.user_shell(BASH, "-lc", DUMP_PATH)))
+
     def test_lookalike_path_entries_do_not_count_as_present(self):
         self.install_ok(self.box)
-        lookalikes = 'PATH="$HOME/.local/bin-old:$HOME/.dotnet/tools2:/opt$HOME/.deno/bin:$PATH"; export PATH; '
+        lookalikes = 'PATH="$HOME/.local/bin-old:$HOME/bin-old:$HOME/.dotnet/tools2:/opt$HOME/.deno/bin:$PATH"; export PATH; '
         cases = {
             ".bashrc": (lookalikes + 'exec bash -ic "$DUMP"', PATH_DIRS),
-            ".profile": (lookalikes + '. "$HOME/.profile"; ' + DUMP_PATH, PATH_DIRS[:1]),
+            ".profile": (lookalikes + '. "$HOME/.profile"; ' + DUMP_PATH, PATH_DIRS[:1] + HOME_BIN),
         }
         for name, (script, directories) in cases.items():
             home, entries = self.entries(self.box.user_shell(BASH, "-c", script, DUMP=DUMP_PATH))
             for directory in directories:
                 with self.subTest(file=name, directory=directory):
                     self.assertPrependedOnce(home, entries, directory)
+
+
+class UserFilesTest(SandboxTestCase):
+    """What the distro's .bashrc loaded has to survive being replaced."""
+
+    def setUp(self):
+        super().setUp()
+        self.install_ok(self.box)
+        self.rc_dir = self.box.home / ".bashrc.d"
+
+    def interactive(self, command):
+        result = self.box.user_shell(BASH, "-ic", command)
+        self.assertEqual(result.returncode, 0, result.output)
+        return result
+
+    def test_bash_aliases_and_bashrc_d_win_over_bashrc_but_not_bashrc_local(self):
+        self.box.put(".bash_aliases", b"ORDER+=' aliases'\nalias now='echo from-aliases'\n")
+        self.rc_dir.mkdir()
+        (self.rc_dir / "one").write_bytes(b"ORDER+=' one'\nalias h='echo from-one'\n")
+        (self.rc_dir / "two words.sh").write_bytes(b"ORDER+=' two'\n")
+        (self.rc_dir / "subdirectory").mkdir()
+        self.box.put(".bashrc.local", b"ORDER+=' local'\n")
+        result = self.interactive('now; h; echo "order=$ORDER"')
+        lines = result.stdout.splitlines()
+        self.assertIn("from-aliases", lines, result.output)
+        self.assertIn("from-one", lines, result.output)
+        self.assertIn("order= aliases one two local", lines, result.output)
+        self.assertNotIn("subdirectory", result.output)
+
+    def test_missing_or_empty_bashrc_d_is_not_an_error(self):
+        for state in ("missing", "empty"):
+            with self.subTest(bashrc_d=state):
+                if state == "empty":
+                    self.rc_dir.mkdir()
+                result = self.interactive("echo ok")
+                self.assertNotIn(".bashrc.d", result.output)
+                self.assertNotIn(".bash_aliases", result.output)
+
+    def test_non_login_shell_loads_completion(self):
+        probe = "test -f /usr/share/bash-completion/bash_completion"
+        if self.box.user_shell(BASH, "-c", probe).returncode != 0:
+            self.skipTest("this system has no bash-completion")
+        result = self.interactive('echo "completion=${BASH_COMPLETION_VERSINFO-none}"')
+        self.assertRegex(result.stdout, r"(?m)^completion=\d", result.output)
 
 
 class ExistingBehaviourTest(SandboxTestCase):
