@@ -115,8 +115,9 @@ offer() {
     printf 'Install %s? (y/n) [y] ' "$name"
     reply=''             # bash leaves it unset when stdin is closed, which set -u rejects
     read -r reply || :   # end of input leaves the reply empty, or holding an unterminated line
+    cr=$(printf '\r')    # a piped Windows Enter arrives as CR LF
     case "$reply" in
-        ''|[Yy]*) "$@" < /dev/null || warn "Installing $name failed. To install it yourself: $*" ;;
+        ''|"$cr"|[Yy]*) "$@" < /dev/null || warn "Installing $name failed. To install it yourself: $*" ;;
     esac
 }
 
@@ -129,7 +130,7 @@ if [ "$WEZTERM" = 1 ]; then
     if ! command -v wezterm >/dev/null 2>&1; then
         case "$(uname -s)" in
             MINGW*|MSYS*|CYGWIN*)
-                offer WezTerm winget install --id wez.wezterm -e \
+                offer WezTerm winget install --id wez.wezterm -e --source winget \
                     --accept-package-agreements --accept-source-agreements ;;
             *) info "WezTerm is not installed. See https://wezterm.org/installation.html" ;;
         esac
