@@ -117,7 +117,8 @@ are out of date. Add `--wezterm` if you installed the WezTerm config: without it
 
 - **Windows:** run the installer from Git Bash. The WezTerm config starts Git
   Bash as a login shell, so `~/.bash_profile` and `~/.bashrc` both load. It finds
-  Git installed for all users or just for you.
+  Git installed for all users or just for you. If the installer installed WezTerm,
+  start it from a new terminal: the one you ran the installer in doesn't see it yet.
 - **Machine-specific changes:** put them in `~/.bashrc.local`, which `.bashrc`
   sources last and the installer never touches. Create it yourself when you need it. The installer also won't
   overwrite a file you've edited unless you pass `--force`.

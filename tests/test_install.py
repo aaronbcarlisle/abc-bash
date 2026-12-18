@@ -307,6 +307,7 @@ class WezTermInstallTest(SandboxTestCase):
         args = calls[0].split()
         self.assertEqual(args[:2], ["winget", "install"])
         self.assertIn("--id wez.wezterm", calls[0])
+        self.assertIn("--source winget", calls[0])
         for flag in ("-e", "--accept-package-agreements", "--accept-source-agreements"):
             self.assertIn(flag, args)
         self.assertNotIn("--scope", calls[0])
@@ -326,7 +327,7 @@ class WezTermInstallTest(SandboxTestCase):
                 self.assertOfferAccepted(box, result)
 
     def test_empty_reply_and_end_of_input_mean_yes(self):
-        for reply in (b"\n", b""):
+        for reply in (b"\n", b"\r\n", b""):
             with self.subTest(stdin=reply):
                 box = self.windows_box()
                 result = self.install_ok(box, "--wezterm", stdin=reply)
